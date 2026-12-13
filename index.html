@@ -316,7 +316,6 @@
             </div>
             <div class="cta-row">
               <a class="btn btn-primary" href="https://myship.7-11.com.tw/cart/confirm/GM2612111023196" rel="noopener">7-11 賣貨便結帳</a>
-              <a class="btn btn-ghost" href="https://www.facebook.com/marketplace/item/926683487102106" rel="noopener">FB刊登（需FB帳號）</a>
             </div>
             <p class="buy-note">結帳透過 7-11 賣貨便 · 超商取貨付款、免運費</p>
           </div>
@@ -351,9 +350,9 @@
         <div class="howto-card">
           <h2>怎麼買</h2>
           <ol>
-            <li>不用 Facebook 帳號也能逛：點商品照片或標題，就在本站看大圖、價格與說明；挑好後點「賣貨便結帳」前往 7-11 賣貨便下單，一樣不需要 Facebook。</li>
+            <li>點商品照片或標題，就在本站看大圖、價格與說明；挑好後點「賣貨便結帳」前往 7-11 賣貨便下單。</li>
             <li>下單時選你方便取貨的 7-11 門市，貨到後帶證件到門市付款取貨。</li>
-            <li>各商品的運費與取貨方式，以賣貨便結帳頁標示為準。有 Facebook 帳號的朋友，也可以點「FB刊登（需FB帳號）」看原刊登。</li>
+            <li>各商品的運費與取貨方式，以賣貨便結帳頁標示為準。</li>
           </ol>
         </div>
       </section>
@@ -361,7 +360,7 @@
 
     <footer>
       <div class="wrap">
-        <p>商品清單整理自賣家在 Facebook Marketplace 的在售刊登（2026-12-10），同款商品已合併為一筆；價格與庫存以 Facebook 刊登頁與賣貨便賣場為準。</p>
+        <p>同款商品已合併為一筆；價格與庫存以賣貨便賣場為準。</p>
         <p>賣家：Li Richard · 台北 · 出貨方式：7-11 超商取貨付款</p>
       </div>
     </footer>
@@ -457,10 +456,6 @@
           price.textContent = fmt(p.p);
           var actions = document.createElement("div");
           actions.className = "card-actions";
-          var fb = document.createElement("a");
-          fb.className = "a-fb"; fb.href = p.u; fb.rel = "noopener";
-          fb.textContent = "FB刊登（需FB帳號）";
-          actions.appendChild(fb);
           if (p.m) {
             var buy = document.createElement("a");
             buy.className = "a-buy"; buy.href = p.m; buy.rel = "noopener";
@@ -519,7 +514,7 @@
           p.d || "詳細規格請點下方賣貨便結帳頁查看，或聯絡賣家詢問。";
         document.getElementById("detailShip").textContent = p.m
           ? "出貨方式：7-11 賣貨便取貨付款（貨到門市再付款），運費以結帳頁標示為準。不提供自取面交服務。"
-          : "此商品目前沒有賣貨便結帳連結，請透過 FB刊登聯絡賣家（需 FB 帳號）。";
+          : "此商品目前沒有賣貨便結帳連結，如需購買請聯絡賣家。";
         var wrap = document.getElementById("detailImgWrap");
         wrap.textContent = "";
         if (p.img) {
@@ -534,10 +529,6 @@
         }
         var acts = document.getElementById("detailActions");
         acts.textContent = "";
-        var fbBtn = document.createElement("a");
-        fbBtn.className = "a-fb"; fbBtn.href = p.u; fbBtn.rel = "noopener";
-        fbBtn.textContent = "FB刊登（需FB帳號）";
-        acts.appendChild(fbBtn);
         if (p.m) {
           acts.className = "detail-actions";
           var buyBtn = document.createElement("a");
