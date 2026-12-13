@@ -141,6 +141,24 @@
 
       /* ---------- featured K2 ---------- */
       .featured { padding: 26px 0 8px; }
+      /* ---------- featured carousel ---------- */
+      .carousel { position: relative; }
+      .carousel .slide { display: none; }
+      .carousel .slide.active { display: grid; animation: slideFade .45s ease; }
+      @keyframes slideFade { from { opacity: .25; } to { opacity: 1; } }
+      .car-nav { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 0 2px; }
+      .car-arrow { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font-size: 1.15rem; cursor: pointer; line-height: 1; }
+      .car-arrow:active { transform: scale(.94); }
+      .car-dots { display: flex; gap: 8px; }
+      .car-dot { width: 10px; height: 10px; border-radius: 50%; border: none; padding: 0;
+        background: var(--line); cursor: pointer; }
+      .car-dot[aria-current="true"] { background: var(--accent); transform: scale(1.25); }
+      .slide-img { background: #0c0f0c; min-height: 260px; cursor: pointer; }
+      .slide-img img { width: 100%; height: 100%; max-height: 460px; object-fit: cover; display: block; }
+      .slide-desc { color: var(--ink-2); font-size: .95rem; line-height: 1.65; margin: 0;
+        display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
       .featured-card {
         background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
         box-shadow: var(--shadow); overflow: hidden;
@@ -573,6 +591,113 @@
       });
 
       render();
+    </script>
+
+    <script>
+      /* 主打商品輪播：K2 + 精選商品自動輪播 */
+      (function () {
+        var section = document.querySelector(".featured");
+        var first = section && section.querySelector(".featured-card");
+        if (!section || !first || typeof PRODUCTS === "undefined") return;
+        var picks = ["70邁汽車行車記錄器", "21V大動力充電電鑽", "CW11 PRO+", "自動跟拍型腳架", "彩色螢幕電瓶測試儀"];
+        var chosen = [];
+        picks.forEach(function (kw) {
+          var p = PRODUCTS.find(function (x) { return x.t.indexOf(kw) >= 0 && x.img && x.m; });
+          if (p) chosen.push(p);
+        });
+        if (!chosen.length) return;
+        var wrap = document.createElement("div");
+        wrap.className = "carousel";
+        section.insertBefore(wrap, first);
+        first.classList.add("slide", "active");
+        wrap.appendChild(first);
+        chosen.forEach(function (p) {
+          var card = document.createElement("div");
+          card.className = "featured-card slide";
+          var imgBox = document.createElement("div");
+          imgBox.className = "slide-img";
+          var img = document.createElement("img");
+          img.src = p.img; img.alt = p.t;
+          imgBox.appendChild(img);
+          imgBox.addEventListener("click", function () { if (typeof openDetail === "function") openDetail(p); });
+          var info = document.createElement("div");
+          info.className = "feat-info";
+          var tag = document.createElement("span");
+          tag.className = "feat-tag"; tag.textContent = "精選商品";
+          var h = document.createElement("h1");
+          h.textContent = p.t;
+          var desc = document.createElement("p");
+          desc.className = "slide-desc";
+          desc.textContent = (p.d || "").slice(0, 220);
+          var priceRow = document.createElement("div");
+          priceRow.className = "feat-price";
+          var amt = document.createElement("span");
+          amt.className = "amount";
+          amt.textContent = "NT$" + p.p.toLocaleString("en-US");
+          var cond = document.createElement("span");
+          cond.className = "cond";
+          cond.textContent = (p.cond || "") + " · 現貨";
+          priceRow.appendChild(amt); priceRow.appendChild(cond);
+          var cta = document.createElement("div");
+          cta.className = "cta-row";
+          var buy = document.createElement("a");
+          buy.className = "btn btn-primary"; buy.href = p.m; buy.rel = "noopener";
+          buy.textContent = "7-11 賣貨便結帳";
+          cta.appendChild(buy);
+          var note = document.createElement("p");
+          note.className = "buy-note";
+          note.textContent = "點照片看詳細說明 · 結帳透過 7-11 賣貨便取貨付款";
+          info.appendChild(tag); info.appendChild(h); info.appendChild(desc);
+          info.appendChild(priceRow); info.appendChild(cta); info.appendChild(note);
+          card.appendChild(imgBox); card.appendChild(info);
+          wrap.appendChild(card);
+        });
+        var slides = wrap.querySelectorAll(".slide");
+        var nav = document.createElement("div");
+        nav.className = "car-nav";
+        var prev = document.createElement("button");
+        prev.type = "button"; prev.className = "car-arrow"; prev.textContent = "‹";
+        prev.setAttribute("aria-label", "上一件主打商品");
+        var dots = document.createElement("div");
+        dots.className = "car-dots";
+        var next = document.createElement("button");
+        next.type = "button"; next.className = "car-arrow"; next.textContent = "›";
+        next.setAttribute("aria-label", "下一件主打商品");
+        var idx = 0, timer = null;
+        slides.forEach(function (_, i) {
+          var d = document.createElement("button");
+          d.type = "button"; d.className = "car-dot";
+          d.setAttribute("aria-label", "第 " + (i + 1) + " 件主打商品");
+          d.addEventListener("click", function () { go(i); restart(); });
+          dots.appendChild(d);
+        });
+        nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next);
+        section.appendChild(nav);
+        function go(i) {
+          idx = (i + slides.length) % slides.length;
+          slides.forEach(function (sl, j) { sl.classList.toggle("active", j === idx); });
+          dots.querySelectorAll(".car-dot").forEach(function (d, j) {
+            d.setAttribute("aria-current", j === idx ? "true" : "false");
+          });
+        }
+        function restart() {
+          if (timer) clearInterval(timer);
+          timer = setInterval(function () { go(idx + 1); }, 4500);
+        }
+        prev.addEventListener("click", function () { go(idx - 1); restart(); });
+        next.addEventListener("click", function () { go(idx + 1); restart(); });
+        wrap.addEventListener("touchstart", function () { if (timer) clearInterval(timer); }, { passive: true });
+        wrap.addEventListener("touchend", restart, { passive: true });
+        var startX = null;
+        wrap.addEventListener("touchstart", function (e) { startX = e.touches[0].clientX; }, { passive: true });
+        wrap.addEventListener("touchend", function (e) {
+          if (startX === null) return;
+          var dx = e.changedTouches[0].clientX - startX;
+          if (Math.abs(dx) > 45) go(idx + (dx < 0 ? 1 : -1));
+          startX = null;
+        }, { passive: true });
+        go(0); restart();
+      })();
     </script>
   </body>
 </html>
