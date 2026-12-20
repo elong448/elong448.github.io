@@ -713,5 +713,74 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2C6.48 2 2 5.64 2 10.13c0 4.03 3.55 7.4 8.35 8.04.33.07.77.22.88.5.1.26.07.66.03.92l-.14.86c-.04.26-.2 1.01.88.55 1.08-.46 5.83-3.43 7.96-5.87C21.43 13.4 22 11.85 22 10.13 22 5.64 17.52 2 12 2z"/></svg>
       LINE 聯絡我們
     </a>
-  </body>
+  
+<!-- 購物車 -->
+<style>
+#cartBtn{position:fixed;right:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:9999;background:#16211a;color:#fff;border:0;font-weight:900;font-size:.9rem;padding:9px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
+#cartBtn b{background:#ffcf3f;color:#16211a;border-radius:999px;padding:0 7px;margin-left:4px}
+.add-cart{background:#fff;color:#0a7a42;border:2px solid #0a7a42;font-weight:900;border-radius:999px;padding:8px 10px;cursor:pointer;flex:1}
+#cartDrawer{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:none}
+#cartDrawer.open{display:block}
+.cart-sheet{background:var(--surface);color:var(--ink);max-width:640px;margin:0 auto;height:100%;overflow:auto;padding:16px}
+.cart-item{display:flex;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
+.cart-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.cart-item h4{margin:0 0 4px;font-size:.95rem}
+.qty button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-weight:900}
+.cart-total{font-size:1.2rem;font-weight:900;text-align:right;padding:14px 0}
+.cart-checkout{display:block;text-align:center;background:#06c755;color:#fff;font-weight:900;padding:14px;border-radius:999px;text-decoration:none;margin:8px 0}
+.cart-close{float:right;border:0;background:var(--surface-2);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:900}
+.myship-link{font-size:.85rem;color:#0a7a42;font-weight:700}
+</style>
+<button id="cartBtn" type="button">購物車<b id="cartCount">0</b></button>
+<div id="cartDrawer"><div class="cart-sheet">
+<button class="cart-close" id="cartClose" type="button">關閉</button>
+<h2>購物車</h2><div id="cartItems"></div>
+<div class="cart-total" id="cartTotal"></div>
+<p>多件一起買請點下方傳LINE，我們幫忙合併下單寄出，運費只收一次（免運商品除外）。單件也可點商品旁賣貨便直接結帳。</p>
+<a class="cart-checkout" id="cartLine" href="https://line.me/R/ti/p/@630bxzip" rel="noopener">複製訂單並傳 LINE 下單</a>
+</div></div>
+<script>
+(function(){
+var cart={};try{cart=JSON.parse(localStorage.getItem('shopCart')||'{}')}catch(e){}
+function save(){try{localStorage.setItem('shopCart',JSON.stringify(cart))}catch(e){}renderCart()}
+function byTitle(t){return PRODUCTS.find(function(p){return p.t===t})}
+function add(p){if(!p)return;cart[p.t]=(cart[p.t]||0)+1;save();var b=document.getElementById('cartBtn');b.textContent='已加入 ✓';setTimeout(function(){b.innerHTML='購物車<b id="cartCount"></b>';renderCart()},900)}
+function renderCart(){
+ var n=0,total=0,box=document.getElementById('cartItems');box.innerHTML='';
+ Object.keys(cart).forEach(function(t){var p=byTitle(t);if(!p)return;var q=cart[t];n+=q;total+=p.p*q;
+  var d=document.createElement('div');d.className='cart-item';
+  d.innerHTML=(p.img?'<img src="'+p.img+'">':'')+'<div style="flex:1"><h4></h4><div>NT$'+p.p.toLocaleString()+' × '+q+' = NT$'+(p.p*q).toLocaleString()+'</div>'+(p.m?'<a class="myship-link" href="'+p.m+'">賣貨便單件結帳</a>':'')+'<div class="qty"><button data-a="-">−</button> '+q+' <button data-a="+">＋</button> <button data-a="x" style="width:auto;border-radius:999px;padding:0 10px">刪除</button></div></div>';
+  d.querySelector('h4').textContent=t;
+  d.querySelectorAll('button').forEach(function(btn){btn.onclick=function(){var a=btn.dataset.a;if(a==='+')cart[t]++;else if(a==='-'){cart[t]--;if(cart[t]<=0)delete cart[t]}else delete cart[t];save()}});
+  box.appendChild(d);});
+ if(!n)box.innerHTML='<p>購物車是空的，看到喜歡的點「加入購物車」。</p>';
+ document.getElementById('cartTotal').textContent='商品總計 NT$'+total.toLocaleString();
+ var c=document.getElementById('cartCount');if(c)c.textContent=n;
+}
+document.getElementById('cartBtn').onclick=function(){renderCart();document.getElementById('cartDrawer').classList.add('open')};
+document.getElementById('cartClose').onclick=function(){document.getElementById('cartDrawer').classList.remove('open')};
+document.getElementById('cartLine').onclick=function(){
+ var lines=['我要下單：'],total=0;
+ Object.keys(cart).forEach(function(t){var p=byTitle(t);if(p){lines.push('・'+t+' ×'+cart[t]+' NT$'+(p.p*cart[t]));total+=p.p*cart[t]}});
+ lines.push('商品總計 NT$'+total);lines.push('收件人姓名：');lines.push('手機：');lines.push('7-11取貨門市：');
+ if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));
+ alert('訂單已複製，請在LINE貼上傳給我們');};
+function decorate(){
+ document.querySelectorAll('.card').forEach(function(card){
+  if(card.querySelector('.add-cart'))return;
+  var h=card.querySelector('h3');var act=card.querySelector('.card-actions');if(!h||!act)return;
+  var p=byTitle(h.title||h.textContent.trim());if(!p)return;
+  var b=document.createElement('button');b.type='button';b.className='add-cart';b.textContent='加入購物車';
+  b.onclick=function(){add(p)};act.appendChild(b);});
+ var da=document.getElementById('detailActions');
+ if(da&&!da.querySelector('.add-cart')){
+  var title=document.getElementById('detailTitle');
+  var p=title&&byTitle(title.textContent.trim());
+  if(p){var b=document.createElement('button');b.type='button';b.className='add-cart';b.textContent='加入購物車';b.onclick=function(){add(p)};da.appendChild(b);}}
+}
+new MutationObserver(decorate).observe(document.body,{childList:true,subtree:true});
+decorate();renderCart();
+})();
+</script>
+</body>
 </html>
