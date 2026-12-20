@@ -516,9 +516,11 @@
         moreRow.hidden = list.length <= state.shown;
       }
 
-      document.getElementById("q").addEventListener("input", function (ev) {
-        state.q = ev.target.value.trim(); state.shown = PAGE; render();
-      });
+      var qEl = document.getElementById("q");
+      function onSearch(ev) { state.q = ev.target.value.trim(); state.shown = PAGE; render(); }
+      qEl.addEventListener("input", onSearch);
+      qEl.addEventListener("compositionupdate", onSearch);
+      qEl.addEventListener("keyup", onSearch);
       document.getElementById("sort").addEventListener("change", function (ev) {
         state.sort = ev.target.value; state.shown = PAGE; render();
       });
