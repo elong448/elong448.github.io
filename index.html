@@ -737,7 +737,12 @@
 <h2>購物車</h2><div id="cartItems"></div>
 <div class="cart-total" id="cartTotal"></div>
 <p>多件一起買請點下方傳LINE，我們幫忙合併下單寄出，運費只收一次（免運商品除外）。單件也可點商品旁賣貨便直接結帳。</p>
-<a class="cart-checkout" id="cartLine" href="https://line.me/R/ti/p/@630bxzip" rel="noopener">複製訂單並傳 LINE 下單</a>
+<div style="display:grid;gap:8px;margin-top:10px">
+<input id="ordName" placeholder="收件人姓名（必填）" style="padding:12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:var(--surface);color:var(--ink)">
+<input id="ordPhone" placeholder="手機號碼 09xxxxxxxx（必填）" inputmode="tel" style="padding:12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:var(--surface);color:var(--ink)">
+<input id="ordStore" placeholder="7-11取貨門市名稱（必填）" style="padding:12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:var(--surface);color:var(--ink)">
+</div>
+<a class="cart-checkout" id="cartLine" href="#" rel="noopener">送出訂單（自動傳LINE）</a>
 </div></div>
 <script>
 (function(){
@@ -759,12 +764,20 @@ function renderCart(){
 }
 document.getElementById('cartBtn').onclick=function(){renderCart();document.getElementById('cartDrawer').classList.add('open')};
 document.getElementById('cartClose').onclick=function(){document.getElementById('cartDrawer').classList.remove('open')};
-document.getElementById('cartLine').onclick=function(){
+document.getElementById('cartLine').onclick=function(e){
+ e.preventDefault();
+ var name=document.getElementById('ordName').value.trim();
+ var phone=document.getElementById('ordPhone').value.trim();
+ var store=document.getElementById('ordStore').value.trim();
+ if(!Object.keys(cart).length){alert('購物車是空的');return}
+ if(!name||!/^09\d{8}$/.test(phone)||!store){alert('請填姓名、正確手機（09開頭10碼）和7-11門市名稱');return}
  var lines=['我要下單：'],total=0;
  Object.keys(cart).forEach(function(t){var p=byTitle(t);if(p){lines.push('・'+t+' ×'+cart[t]+' NT$'+(p.p*cart[t]));total+=p.p*cart[t]}});
- lines.push('商品總計 NT$'+total);lines.push('收件人姓名：');lines.push('手機：');lines.push('7-11取貨門市：');
- if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));
- alert('訂單已複製，請在LINE貼上傳給我們');};
+ lines.push('商品總計 NT$'+total+'（運費另計，免運商品除外）');
+ lines.push('收件人姓名：'+name);lines.push('手機：'+phone);lines.push('7-11取貨門市：'+store);
+ var text=lines.join('\n');
+ if(navigator.clipboard)navigator.clipboard.writeText(text);
+ location.href='https://line.me/R/oaMessage/@630bxzip/?'+encodeURIComponent(text);};
 function decorate(){
  document.querySelectorAll('.card').forEach(function(card){
   if(card.querySelector('.add-cart'))return;
