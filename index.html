@@ -736,7 +736,7 @@
 <button class="cart-close" id="cartClose" type="button">關閉</button>
 <h2>購物車</h2><div id="cartItems"></div>
 <div class="cart-total" id="cartTotal"></div>
-<p>多件一起買請點下方傳LINE，我們幫忙合併下單寄出，運費只收一次（免運商品除外）。單件也可點商品旁賣貨便直接結帳。</p>
+<p>多件一起買請點下方傳LINE，我們幫忙合併下單寄出。購物車內有免運商品就不另收運費；都不是免運商品，運費只收一次NT$38。單件也可點商品旁賣貨便直接結帳。</p>
 <div style="display:grid;gap:8px;margin-top:10px">
 <input id="ordName" placeholder="收件人姓名（必填）" style="padding:12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:var(--surface);color:var(--ink)">
 <input id="ordPhone" placeholder="手機號碼 09xxxxxxxx（必填）" inputmode="tel" style="padding:12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:var(--surface);color:var(--ink)">
@@ -749,7 +749,9 @@
 var cart={};try{cart=JSON.parse(localStorage.getItem('shopCart')||'{}')}catch(e){}
 function save(){try{localStorage.setItem('shopCart',JSON.stringify(cart))}catch(e){}renderCart()}
 function byTitle(t){return PRODUCTS.find(function(p){return p.t===t})}
-function add(p){if(!p)return;cart[p.t]=(cart[p.t]||0)+1;save();var b=document.getElementById('cartBtn');b.textContent='已加入 ✓';setTimeout(function(){b.innerHTML='購物車<b id="cartCount"></b>';renderCart()},900)}
+function isFreeShip(p,q){if(!p)return false;var d=p.d||'';if(d.indexOf('滿3組免運費')>=0)return q>=3;return d.indexOf('7-11超商取貨付款免運費')>=0}
+function cartTotals(){var total=0,n=0,free=false;Object.keys(cart).forEach(function(t){var p=byTitle(t);if(!p)return;var q=cart[t];n+=q;total+=p.p*q;if(isFreeShip(p,q))free=true});var ship=n?(free?0:38):0;return{n:n,total:total,ship:ship,pay:total+ship,free:free}}
+function add(p){if(!p)return;if(p.t.indexOf('純海綿')>=0){alert('這件體積太大，無法寄超商，只能台北市信義區自取面交，請點右上角LINE聯絡我們。');return}cart[p.t]=(cart[p.t]||0)+1;save();var b=document.getElementById('cartBtn');b.textContent='已加入 ✓';setTimeout(function(){b.innerHTML='購物車<b id="cartCount"></b>';renderCart()},900)}
 function renderCart(){
  var n=0,total=0,box=document.getElementById('cartItems');box.innerHTML='';
  Object.keys(cart).forEach(function(t){var p=byTitle(t);if(!p)return;var q=cart[t];n+=q;total+=p.p*q;
@@ -759,7 +761,7 @@ function renderCart(){
   d.querySelectorAll('button').forEach(function(btn){btn.onclick=function(){var a=btn.dataset.a;if(a==='+')cart[t]++;else if(a==='-'){cart[t]--;if(cart[t]<=0)delete cart[t]}else delete cart[t];save()}});
   box.appendChild(d);});
  if(!n)box.innerHTML='<p>購物車是空的，看到喜歡的點「加入購物車」。</p>';
- document.getElementById('cartTotal').textContent='商品總計 NT$'+total.toLocaleString();
+ var ct=cartTotals();document.getElementById('cartTotal').innerHTML=n?('商品總計 NT$'+ct.total.toLocaleString()+'<br>運費 '+(ct.ship?('NT$'+ct.ship):'免運費')+'<br>應付總計 NT$'+ct.pay.toLocaleString()):'';
  var c=document.getElementById('cartCount');if(c)c.textContent=n;
 }
 document.getElementById('cartBtn').onclick=function(){renderCart();document.getElementById('cartDrawer').classList.add('open')};
@@ -770,10 +772,11 @@ document.getElementById('cartLine').onclick=function(e){
  var phone=document.getElementById('ordPhone').value.trim();
  var store=document.getElementById('ordStore').value.trim();
  if(!Object.keys(cart).length){alert('購物車是空的');return}
+ if(Object.keys(cart).every(function(t){var p=byTitle(t);return p&&p.p===0})){alert('贈送商品請跟其他商品一起下單，不能單獨寄送。');return}
  if(!name||!/^09\d{8}$/.test(phone)||!store){alert('請填姓名、正確手機（09開頭10碼）和7-11門市名稱');return}
  var lines=['我要下單：'],total=0;
  Object.keys(cart).forEach(function(t){var p=byTitle(t);if(p){lines.push('・'+t+' ×'+cart[t]+' NT$'+(p.p*cart[t]));total+=p.p*cart[t]}});
- lines.push('商品總計 NT$'+total+'（運費另計，免運商品除外）');
+ var ct2=cartTotals();lines.push('商品總計 NT$'+ct2.total);lines.push('運費 '+(ct2.ship?('NT$'+ct2.ship):'免運費'));lines.push('應付總計 NT$'+ct2.pay+'（7-11取貨付款）');
  lines.push('收件人姓名：'+name);lines.push('手機：'+phone);lines.push('7-11取貨門市：'+store);
  var text=lines.join('\n');
  if(navigator.clipboard)navigator.clipboard.writeText(text);
