@@ -110,6 +110,10 @@
       .detail-price .amount { font-family: "Noto Sans Mono", monospace; font-size: 1.8rem; font-weight: 700; color: var(--price); }
       .detail-price .cond { font-size: .9rem; color: var(--ink-2); }
       .detail-desc { margin: 0; font-size: 1rem; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+      .cross-link { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0;
+        padding: 2px 1px; margin: 0; cursor: pointer; text-align: left;
+        text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+      .cross-link:active { filter: brightness(.85); }
       .detail-ship { margin: 0; font-size: .88rem; color: var(--ink-2);
         background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
       .detail-actions {
@@ -529,14 +533,80 @@
       // 商品詳情（站內開啟，不跳 Facebook）
       var backdrop = document.getElementById("detailBackdrop");
       var lastFocus = null;
+
+      // 「也許你可能也需要」關聯品改可點連結，點開該商品詳情（含照片）
+      function normName(x) {
+        return String(x || "").replace(/超商取貨付款免運費|免運費|規格請看內文/g, "")
+          .replace(/[\s，。、《》【】()（）:：,，;；!！?？\-—_·・/]/g, "").toLowerCase();
+      }
+      function grams(x) {
+        var g = {};
+        for (var i = 0; i < x.length - 1; i++) g[x.slice(i, i + 2)] = 1;
+        if (!Object.keys(g).length && x) g[x] = 1;
+        return g;
+      }
+      function findCross(name, price) {
+        var n = normName(name);
+        if (!n) return null;
+        var exact = PRODUCTS.filter(function (q) {
+          var t = normName(q.t);
+          return t === n || t.indexOf(n) === 0 || n.indexOf(t) === 0;
+        });
+        if (exact.length === 1) return exact[0];
+        if (exact.length > 1) {
+          var ep = exact.filter(function (q) { return q.p === price; });
+          if (ep.length === 1) return ep[0];
+        }
+        var g = grams(n), gn = Object.keys(g).length, best = null, bestScore = 0, second = 0;
+        PRODUCTS.forEach(function (q) {
+          if (q.p !== price) return;
+          var t = normName(q.t), gt = grams(t), hit = 0;
+          Object.keys(g).forEach(function (k) { if (gt[k]) hit++; });
+          var score = (t.indexOf(n) >= 0 || n.indexOf(t) >= 0) ? .9
+            : 2 * hit / (gn + Object.keys(gt).length);
+          if (score > bestScore) { second = bestScore; bestScore = score; best = q; }
+          else if (score > second) second = score;
+        });
+        return (best && bestScore >= .55 && bestScore > second + .03) ? best : null;
+      }
+      function renderDesc(text) {
+        var el = document.getElementById("detailDesc");
+        el.textContent = "";
+        var marker = "也許你可能也需要：";
+        var at = text.indexOf(marker);
+        if (at < 0) { el.textContent = text; return; }
+        var head = text.slice(0, at + marker.length);
+        var rest = text.slice(at + marker.length);
+        var tailAt = rest.indexOf("。可加入購物車");
+        var seg = tailAt >= 0 ? rest.slice(0, tailAt) : rest;
+        var tail = tailAt >= 0 ? rest.slice(tailAt) : "";
+        el.appendChild(document.createTextNode(head));
+        var items = seg.match(/.+?NT\$[\d,]+/g) || [];
+        if (!items.length) { el.appendChild(document.createTextNode(seg + tail)); return; }
+        items.forEach(function (raw, idx) {
+          var item = raw.replace(/^[、\s]+/, "").trim();
+          var m = item.match(/^(.+?)\s*NT\$([\d,]+)$/);
+          var target = m ? findCross(m[1].trim(), parseInt(m[2].replace(/,/g, ""), 10)) : null;
+          if (idx) el.appendChild(document.createTextNode("、"));
+          if (target) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "cross-link"; b.textContent = item;
+            b.setAttribute("aria-label", "看商品：" + target.t);
+            b.addEventListener("click", function () { openDetail(target); });
+            el.appendChild(b);
+          } else {
+            el.appendChild(document.createTextNode(item));
+          }
+        });
+        el.appendChild(document.createTextNode(tail));
+      }
       function openDetail(p) {
         lastFocus = document.activeElement;
         document.getElementById("detailCat").textContent = p.c;
         document.getElementById("detailTitle").textContent = p.t;
         document.getElementById("detailPrice").textContent = fmt(p.p);
         document.getElementById("detailCond").textContent = p.cond ? ("狀態：" + p.cond) : "";
-        document.getElementById("detailDesc").textContent =
-          p.d || "詳細規格請點下方賣貨便結帳頁查看，或聯絡賣家詢問。";
+        renderDesc(p.d || "詳細規格請點下方賣貨便結帳頁查看，或聯絡賣家詢問。");
         document.getElementById("detailShip").textContent = p.m
           ? "出貨方式：7-11 賣貨便取貨付款（貨到門市再付款），運費以結帳頁標示為準。不提供自取面交服務。需有OPEN POINT會員才能直接下單購買；沒有會員請點右上角LINE聯絡我們，我們幫忙下單。"
           : "此商品目前沒有賣貨便結帳連結，如需購買請聯絡賣家。";
